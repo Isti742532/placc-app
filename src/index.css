@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* [OPCIONÁLIS EXTRA] 
+   A Tailwind v4-ben nincs tailwind.config.js! 
+   Ha egyedi animációt (mint a PinPad bounce/pulse) vagy színeket akarsz, itt adhatod hozzá: */
+@theme {
+  --animate-bounce: bounce 1s infinite;
+}
