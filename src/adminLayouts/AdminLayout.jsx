@@ -1,29 +1,25 @@
-import React, { useState } from 'react';
+// src/adminLayouts/AdminLayout.jsx
+import React from 'react';
 import AdminHeader from './AdminHeader';
 import DolgozokLayout from './DolgozokLayout';
 import BeosztasLayout from './BeosztasLayout';
 import ChatView from '../views/ChatView';
-import { Users, Calendar, MessageSquare } from 'lucide-react';
+import PrintLayout from './PrintLayout';
+import { useNavigation } from '../hooks/useNavigation';
 
 export default function AdminLayout({ session, onLogout }) {
-  const [activeTab, setActiveTab] = useState('schedule');
+  const { tabs, activeTab, setActiveTab } = useNavigation(session);
 
-  const tabs = [
-    { id: 'workers', label: 'Dolgozók', icon: Users },
-    { id: 'schedule', label: 'Beosztás', icon: Calendar },
-    { id: 'messages', label: 'Üzenet', icon: MessageSquare },
-  ];
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-slate-50 text-gray-800">
-     <AdminHeader
-  session={session}
-  onNavigate={setActiveTab}
-  onLogout={onLogout}
-/>
+      <AdminHeader
+        session={session}
+        onNavigate={setActiveTab}
+        onLogout={onLogout}
+      />
 
-
-      <nav className="flex shrink-0 overflow-x-auto border-b border-gray-200 bg-white px-4">
+      <nav className="flex shrink-0 overflow-x-auto border-b border-gray-200 bg-white px-4 print:hidden">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -47,6 +43,8 @@ export default function AdminLayout({ session, onLogout }) {
       {/* Tartalmi terület */}
       {activeTab === 'workers' && <DolgozokLayout session={session} />}
       {activeTab === 'schedule' && <BeosztasLayout session={session} />}
+      {activeTab === 'print' && <PrintLayout session={session} />}
+      {/* {activeTab === 'print' && <PrintLayout session={session} />} */}
       {activeTab === 'messages' && <ChatView session={session} onLogout={onLogout} embedded={true} />}
     </div>
   );

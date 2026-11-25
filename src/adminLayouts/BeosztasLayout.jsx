@@ -28,16 +28,19 @@ export default function BeosztasLayout({ session }) {
   }, [weeks, currentWeekNumber]);
 
   const {
-    scheduleMap,
-    loading: scheduleLoading,
-    saving,
-    hasChanges,
-    statusMessage,
-    toggleDayShift,
-    setDayShift, // <-- Ezt add hozzá a useSchedule hookhoz, ha még nincs benne!
-    saveSchedule,
-    runAutoGenerate,
-  } = useSchedule(session, selectedWeek, workers);
+  scheduleMap,
+  monthlySchedules,
+  monthlyHoursMap, // <-- ÚJ
+  loading: scheduleLoading,
+  saving,
+  hasChanges,
+  statusMessage,
+  toggleDayShift,
+  setDayShift,
+  saveSchedule,
+  runAutoGenerate,
+} = useSchedule(session, selectedWeek, workers, weeks); // <-- weeks átadása!
+
 
   const isLoading = workersLoading || scheduleLoading;
 
@@ -116,6 +119,7 @@ export default function BeosztasLayout({ session }) {
           workers={workers}
           selectedWeek={selectedWeek}
           scheduleMap={scheduleMap}
+          monthlyHoursMap={monthlyHoursMap}
           hoveredCell={hoveredCell}
           onHoverCell={setHoveredCell}
           onToggleShift={toggleDayShift}

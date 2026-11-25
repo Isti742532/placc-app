@@ -1,42 +1,37 @@
-import React, { useState } from 'react';
+// src/userLayouts/MobileLayout.jsx
+import React from 'react';
 import MobileHeader from './MobileHeader';
 import MobileScheduleView from './MobileScheduleView';
 import ChatView from '../views/ChatView';
-import { Calendar, MessageSquare } from 'lucide-react';
+import { useNavigation } from '../hooks/useNavigation';
 
 export default function MobileLayout({ session, onLogout }) {
-  const [activeTab, setActiveTab] = useState('schedule');
+  const { tabs, activeTab, setActiveTab } = useNavigation(session);
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-slate-50 text-gray-800">
       <MobileHeader session={session} onLogout={onLogout} />
 
-
-      {/* Tab választó sáv */}
-      <nav className="grid shrink-0 grid-cols-2 border-b border-gray-200 bg-white">
-        <button
-          onClick={() => setActiveTab('schedule')}
-          className={`flex items-center justify-center gap-1.5 border-b-2 py-2.5 text-xs font-bold transition-colors ${
-            activeTab === 'schedule'
-              ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-gray-500'
-          }`}
-        >
-          <Calendar size={15} />
-          <span>Beosztás</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('messages')}
-          className={`flex items-center justify-center gap-1.5 border-b-2 py-2.5 text-xs font-bold transition-colors ${
-            activeTab === 'messages'
-              ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-gray-500'
-          }`}
-        >
-          <MessageSquare size={15} />
-          <span>Üzenet</span>
-        </button>
+      {/* Dinamikus tab választó sáv */}
+      <nav className="flex shrink-0 border-b border-gray-200 bg-white print:hidden">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex flex-1 items-center justify-center gap-1.5 border-b-2 py-2.5 text-xs font-bold transition-colors ${
+                isActive
+                  ? 'border-blue-600 text-blue-600'
+                  : 'border-transparent text-gray-500'
+              }`}
+            >
+              <Icon size={15} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </nav>
 
       {/* Tartalom */}

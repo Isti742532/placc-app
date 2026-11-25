@@ -6,6 +6,7 @@ export default function ScheduleTable({
   workers,
   selectedWeek,
   scheduleMap,
+   monthlyHoursMap, // <-- EZT ADD HOZZÁ A LISTÁHOZ!
   hoveredCell,
   onHoverCell,
   onToggleShift,
@@ -35,20 +36,31 @@ export default function ScheduleTable({
               return (
                 <tr key={worker.id} className={`transition ${worker.theme.row}`}>
                   <td className="px-4 py-2.5">
-                    <div className="flex items-center gap-2.5">
-                      <div
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${worker.theme.avatar}`}
-                      >
-                        {worker.nev.charAt(0).toUpperCase()}
-                      </div>
-                      <div>
-                        <p className={`leading-tight text-gray-800 ${worker.isDagasztó ? 'font-bold' : 'font-medium'}`}>
-                          {worker.nev}
-                        </p>
-                        <p className="text-[11px] text-gray-500">{worker.displayRole}</p>
-                      </div>
-                    </div>
-                  </td>
+  <div className="flex items-center justify-between gap-2">
+    <div className="flex items-center gap-2.5">
+      <div
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${worker.theme.avatar}`}
+      >
+        {worker.nev.charAt(0).toUpperCase()}
+      </div>
+      <div>
+        <p className={`leading-tight text-gray-800 ${worker.isDagasztó ? 'font-bold' : 'font-medium'}`}>
+          {worker.nev}
+        </p>
+        <p className="text-[11px] text-gray-500">{worker.displayRole}</p>
+      </div>
+    </div>
+
+    {/* Havi összesített óraszám jelvény */}
+    <span
+      title="Havi összesített óraszám (szabadsággal és igazolt betegséggel)"
+      className="shrink-0 rounded-lg border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700"
+    >
+      {monthlyHoursMap?.[worker.id] ?? 0} óra
+    </span>
+  </div>
+</td>
+
 
                   {workerDays.map((shiftCode, dayIdx) => {
                     const shiftInfo = MUSZAKOK.find((m) => m.id === shiftCode) || MUSZAKOK.at(0);

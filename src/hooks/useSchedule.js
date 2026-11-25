@@ -1,16 +1,14 @@
 // src/hooks/useSchedule.js
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { apiRequest } from '../api/client';
 import { MUSZAKOK } from '../constants/muszakok';
 import { useAutoSchedule } from './useAutoSchedule';
 
-// Kód normalizálása kétjegyű szöveggé (pl. "1" -> "01", "0" -> "00")
 function normalizeCode(val) {
   const clean = String(val ?? '00').trim().padStart(2, '0');
   return MUSZAKOK.some((m) => m.id === clean) ? clean : '00';
 }
 
-// Szöveges formátum ("13:01,01,00,08...") -> Objektum
 function parseScheduleString(str) {
   const map = {};
   if (!str || typeof str !== 'string') return map;
@@ -28,62 +26,56 @@ function parseScheduleString(str) {
   return map;
 }
 
-// Objektum -> Szöveges formátum mentéshez
 function serializeScheduleMap(map, workers) {
   return workers
     .map((w) => {
-      const days = map[w.id] || ['00', '00', '00', '00', '00', '00', '00'];
+      const days = map[w.id] || map[Number(w.id)] || Array.of('00', '00', '00', '00', '00', '00', '00');
       return `${w.id}:${days.join(',')}`;
     })
     .join(';');
 }
 
-// Dolgozó csapatának és szerepkörének kinyerése (useWorkerRoles logika alapján)
 function getWorkerTeamAndRole(worker) {
   const raw = String(worker?.beosztas || '').trim().toLowerCase();
-  const [teamPart, rolePart] = raw.split(',').map((s) => s.trim());
+  const parts = raw.split(',');
+  const teamPart = (parts.at(0) || '').trim();
+  const rolePart = (parts.at(1) || '').trim();
   return {
-    team: teamPart || '',
+    team: teamPart,
     role: rolePart || (worker?.isDagasztó ? 'dagasztó' : ''),
   };
 }
 
-// Napi automatikus szabályok alkalmazása egy cella módosításakor
 function applyShiftWithRules(prevMap, workerId, dayIndex, newShiftId, workers) {
   const nextMap = { ...prevMap };
 
-  // 1. Az adott dolgozó módosítása
   const targetDays = nextMap[workerId]
-    ? [...nextMap[workerId]]
-    : ['00', '00', '00', '00', '00', '00', '00'];
+    ? Array.from(nextMap[workerId])
+    : Array.of('00', '00', '00', '00', '00', '00', '00');
   targetDays[dayIndex] = newShiftId;
   nextMap[workerId] = targetDays;
 
-  const targetWorker = workers.find((w) => w.id === workerId);
+  const targetWorker = workers.find((w) => Number(w.id) === Number(workerId));
   if (!targetWorker) return nextMap;
 
   const { team, role } = getWorkerTeamAndRole(targetWorker);
+  const isProtected = (code) => code === '08' || code === '09';
 
-  // Védett státuszok (Szabadság '08', Beteg '09'), amiket nem írunk felül automatikusan
-  const isProtected = (code) => ['08', '09'].includes(code);
-
-  // 2. SZABÁLY: Pék műszakvezető ('11' vagy '12' csapat) viszi a saját csapatát az adott napon
+  // 1. Pék műszakvezető viszi a saját csapatát az adott napon
   const isBakerTeam = team === '11' || team === '12';
-  const isShiftLeader = ['műszakvezető', 'muszakvezeto'].includes(role);
-  const isActiveWorkShift = !['00', '08', '09'].includes(newShiftId);
+  const isShiftLeader = role === 'műszakvezető' || role === 'muszakvezeto';
+  const isActiveWorkShift = newShiftId !== '00' && newShiftId !== '08' && newShiftId !== '09';
 
   if (isBakerTeam && isShiftLeader && isActiveWorkShift) {
     workers.forEach((member) => {
-      if (member.id === workerId) return;
-
+      if (Number(member.id) === Number(workerId)) return;
       const memberInfo = getWorkerTeamAndRole(member);
       if (memberInfo.team === team) {
         const memberDays = nextMap[member.id]
-          ? [...nextMap[member.id]]
-          : ['00', '00', '00', '00', '00', '00', '00'];
+          ? Array.from(nextMap[member.id])
+          : Array.of('00', '00', '00', '00', '00', '00', '00');
 
-        // Csak akkor osztjuk be a csapattagot, ha aznap nincs szabadságon vagy betegállományban
-        if (!isProtected(memberDays[dayIndex])) {
+        if (!isProtected(memberDays.at(dayIndex))) {
           memberDays[dayIndex] = newShiftId;
           nextMap[member.id] = memberDays;
         }
@@ -91,18 +83,21 @@ function applyShiftWithRules(prevMap, workerId, dayIndex, newShiftId, workers) {
     });
   }
 
-  // 3. SZABÁLY: Futár ('4' csapat) -> ha '02' (Raktári kisegítő), a többi futár '04' (Futár) lesz
-  if (team === '4' && newShiftId === '02') {
+  // 2. Futár -> ha '02' (Raktári kisegítő), a többi futár '04' (Futár) lesz
+  const isFutar = (w) => {
+    const r = String(w.displayRole || '').toLowerCase();
+    return r.includes('futár') || r.includes('futar');
+  };
+
+  if (isFutar(targetWorker) && newShiftId === '02') {
     workers.forEach((member) => {
-      if (member.id === workerId) return;
-
-      const memberInfo = getWorkerTeamAndRole(member);
-      if (memberInfo.team === '4') {
+      if (Number(member.id) === Number(workerId)) return;
+      if (isFutar(member)) {
         const courierDays = nextMap[member.id]
-          ? [...nextMap[member.id]]
-          : ['00', '00', '00', '00', '00', '00', '00'];
+          ? Array.from(nextMap[member.id])
+          : Array.of('00', '00', '00', '00', '00', '00', '00');
 
-        if (!isProtected(courierDays[dayIndex])) {
+        if (!isProtected(courierDays.at(dayIndex))) {
           courierDays[dayIndex] = '04';
           nextMap[member.id] = courierDays;
         }
@@ -113,11 +108,12 @@ function applyShiftWithRules(prevMap, workerId, dayIndex, newShiftId, workers) {
   return nextMap;
 }
 
-export const useSchedule = (session, selectedWeek, workers) => {
+export const useSchedule = (session, selectedWeek, workers = new Array(), weeks = new Array()) => {
   const selectedWeekNumber =
     selectedWeek && typeof selectedWeek === 'object' ? selectedWeek.het : selectedWeek;
 
   const [scheduleMap, setScheduleMap] = useState({});
+  const [monthlySchedules, setMonthlySchedules] = useState({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
@@ -125,6 +121,44 @@ export const useSchedule = (session, selectedWeek, workers) => {
 
   const { generateScheduleMap } = useAutoSchedule(workers);
 
+  // Hónap összes hetének betöltése a havi óraszámhoz és a nyomtatáshoz
+  useEffect(() => {
+    if (!weeks || weeks.length === 0) return;
+
+    let isMounted = true;
+    const loadAllMonthWeeks = async () => {
+      try {
+        const results = await Promise.all(
+          weeks.map(async (w) => {
+            const res = await apiRequest(
+              `beosztasok.php?het=${w.het}`,
+              null,
+              session?.pin,
+              'GET'
+            );
+            return { het: w.het, map: parseScheduleString(res.beosztas) };
+          })
+        );
+
+        if (isMounted) {
+          const combined = {};
+          results.forEach((item) => {
+            combined[item.het] = item.map;
+          });
+          setMonthlySchedules(combined);
+        }
+      } catch (err) {
+        console.error('Havi hetek betöltési hiba:', err);
+      }
+    };
+
+    loadAllMonthWeeks();
+    return () => {
+      isMounted = false;
+    };
+  }, [weeks, session?.pin]);
+
+  // Kiválasztott hét betöltése
   useEffect(() => {
     if (!selectedWeekNumber) return;
 
@@ -139,7 +173,9 @@ export const useSchedule = (session, selectedWeek, workers) => {
           session?.pin,
           'GET'
         );
-        setScheduleMap(parseScheduleString(res.beosztas));
+        const parsed = parseScheduleString(res.beosztas);
+        setScheduleMap(parsed);
+        setMonthlySchedules((prev) => ({ ...prev, [selectedWeekNumber]: parsed }));
       } catch (err) {
         setStatusMessage({ type: 'error', text: err.message || 'Hiba a beosztás betöltésekor.' });
       } finally {
@@ -150,14 +186,52 @@ export const useSchedule = (session, selectedWeek, workers) => {
     loadSchedule();
   }, [selectedWeekNumber, session?.pin]);
 
-  // Léptetés a MUSZAKOK listán kattintásra (szabályokkal együtt)
+  // Havi óraszámok élő kiszámítása dolgozónként (csak a hónapba eső napokra!)
+  const monthlyHoursMap = useMemo(() => {
+    const hoursByWorker = {};
+    if (!Array.isArray(workers) || !Array.isArray(weeks) || weeks.length === 0) {
+      return hoursByWorker;
+    }
+
+    const shiftHoursLookup = {};
+    MUSZAKOK.forEach((m) => {
+      shiftHoursLookup[m.id] = Number(m.ora) || 0;
+    });
+
+    workers.forEach((worker) => {
+      let totalHours = 0;
+      const wIdNum = Number(worker.id);
+      const wIdStr = String(worker.id);
+
+      weeks.forEach((week) => {
+        const weekData =
+          Number(week.het) === Number(selectedWeekNumber)
+            ? scheduleMap
+            : monthlySchedules[week.het] || {};
+
+        const workerDays = weekData[wIdNum] || weekData[wIdStr] || new Array();
+
+        week.days.forEach((day) => {
+          if (day.isCurrentMonth) {
+            const shiftCode = workerDays.at(day.dayIndex) || '00';
+            totalHours += shiftHoursLookup[shiftCode] || 0;
+          }
+        });
+      });
+
+      hoursByWorker[worker.id] = totalHours;
+    });
+
+    return hoursByWorker;
+  }, [workers, weeks, selectedWeekNumber, scheduleMap, monthlySchedules]);
+
   const toggleDayShift = useCallback(
     (workerId, dayIndex) => {
       setScheduleMap((prev) => {
-        const currentDays = prev[workerId] || ['00', '00', '00', '00', '00', '00', '00'];
-        const currentCode = currentDays[dayIndex];
+        const currentDays = prev[workerId] || Array.of('00', '00', '00', '00', '00', '00', '00');
+        const currentCode = currentDays.at(dayIndex);
         const currentIdx = MUSZAKOK.findIndex((m) => m.id === currentCode);
-        const nextShiftId = MUSZAKOK[(currentIdx + 1) % MUSZAKOK.length].id;
+        const nextShiftId = MUSZAKOK.at((currentIdx + 1) % MUSZAKOK.length).id;
 
         return applyShiftWithRules(prev, workerId, dayIndex, nextShiftId, workers);
       });
@@ -167,13 +241,12 @@ export const useSchedule = (session, selectedWeek, workers) => {
     [workers]
   );
 
-  // Közvetlen műszak beállítása gyorsbillentyűhöz (szabályokkal együtt)
   const setDayShift = useCallback(
     (workerId, dayIndex, newShiftId) => {
       const validId = normalizeCode(newShiftId);
       setScheduleMap((prev) => {
-        const currentDays = prev[workerId] || ['00', '00', '00', '00', '00', '00', '00'];
-        if (currentDays[dayIndex] === validId) return prev;
+        const currentDays = prev[workerId] || Array.of('00', '00', '00', '00', '00', '00', '00');
+        if (currentDays.at(dayIndex) === validId) return prev;
 
         return applyShiftWithRules(prev, workerId, dayIndex, validId, workers);
       });
@@ -183,7 +256,6 @@ export const useSchedule = (session, selectedWeek, workers) => {
     [workers]
   );
 
-  // Mentés szerverre
   const saveSchedule = async () => {
     if (!selectedWeekNumber || workers.length === 0) return;
     setSaving(true);
@@ -197,6 +269,10 @@ export const useSchedule = (session, selectedWeek, workers) => {
         session?.pin,
         'POST'
       );
+      setMonthlySchedules((prev) => ({
+        ...prev,
+        [selectedWeekNumber]: { ...scheduleMap },
+      }));
       setHasChanges(false);
       setStatusMessage({ type: 'success', text: `A(z) ${selectedWeekNumber}. hét beosztása mentve!` });
     } catch (err) {
@@ -206,7 +282,6 @@ export const useSchedule = (session, selectedWeek, workers) => {
     }
   };
 
-  // Automata generálás indítása
   const runAutoGenerate = () => {
     if (!selectedWeek || workers.length === 0) return;
     const weekPayload = typeof selectedWeek === 'object' ? selectedWeek : { het: selectedWeek };
@@ -221,6 +296,8 @@ export const useSchedule = (session, selectedWeek, workers) => {
 
   return {
     scheduleMap,
+    monthlySchedules,
+    monthlyHoursMap,
     loading,
     saving,
     hasChanges,
