@@ -36,6 +36,7 @@ export default function UserDesktopLayout({ session, onLogout }) {
  
        {/* Tartalom */}
        {activeTab === 'schedule' && <UserScheduleView session={session} />}
+       {activeTab === 'km' && <UserKmView session={session} />}
        {activeTab === 'messages' && <ChatView session={session} onLogout={onLogout} embedded={true} />}
      </div>
    );

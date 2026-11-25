@@ -23,7 +23,7 @@ export default function BeosztasLayout({ session }) {
   useEffect(() => {
     if (weeks.length > 0) {
       const foundCurrent = weeks.find((w) => w.het === currentWeekNumber);
-      setSelectedWeek(foundCurrent || weeks);
+      setSelectedWeek(foundCurrent || weeks[0]);
     }
   }, [weeks, currentWeekNumber]);
 

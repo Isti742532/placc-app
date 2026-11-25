@@ -22,7 +22,7 @@ export default function ScheduleTable({
           <thead className="sticky top-0 z-10 border-b border-gray-200 bg-slate-100/95 backdrop-blur-xs">
             <tr>
               <th className="min-w-48 px-4 py-3 font-bold text-gray-700">Dolgozó / Csapat</th>
-              {selectedWeek?.days.map((day) => (
+              {selectedWeek?.days?.map((day) => (
                 <th key={day.dayIndex} className="min-w-28 px-2 py-2.5 text-center">
                   <div className="font-bold text-gray-800">{day.name}</div>
                   <div className="text-[11px] font-normal text-gray-500">{day.shortDate}</div>

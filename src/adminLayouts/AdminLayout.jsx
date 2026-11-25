@@ -43,6 +43,7 @@ export default function AdminLayout({ session, onLogout }) {
       {/* Tartalmi terület */}
       {activeTab === 'workers' && <DolgozokLayout session={session} />}
       {activeTab === 'schedule' && <BeosztasLayout session={session} />}
+      {activeTab === 'km' && <AdminKmLayout session={session} />}
       {activeTab === 'print' && <PrintLayout session={session} />}
       {/* {activeTab === 'print' && <PrintLayout session={session} />} */}
       {activeTab === 'messages' && <ChatView session={session} onLogout={onLogout} embedded={true} />}
