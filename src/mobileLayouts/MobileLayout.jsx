@@ -5,6 +5,7 @@ import MobileScheduleView from './MobileScheduleView';
 import ChatView from '../views/ChatView';
 import { useNavigation } from '../hooks/useNavigation';
 import MobileKmLayout from './MobileKmLayout';
+import MobileTankLayout from './MobileTankLayout';
 
 export default function MobileLayout({ session, onLogout }) {
   const { tabs, activeTab, setActiveTab } = useNavigation(session);
@@ -38,7 +39,7 @@ export default function MobileLayout({ session, onLogout }) {
       {/* Tartalom */}
       {activeTab === 'schedule' && <MobileScheduleView session={session} />}
       {activeTab === 'km' && <MobileKmLayout session={session} />}
-
+      {activeTab === 'tank' && <MobileTankLayout session={session} />}
       {activeTab === 'messages' && <ChatView session={session} onLogout={onLogout} embedded={true} />}
     </div>
   );

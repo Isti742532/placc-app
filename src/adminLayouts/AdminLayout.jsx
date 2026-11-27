@@ -6,6 +6,8 @@ import BeosztasLayout from './BeosztasLayout';
 import ChatView from '../views/ChatView';
 import PrintLayout from './PrintLayout';
 import { useNavigation } from '../hooks/useNavigation';
+import AdminKmLayout from './AdminKmLayout';
+import AdminTankLayout from './AdminTankLayout';
 
 export default function AdminLayout({ session, onLogout }) {
   const { tabs, activeTab, setActiveTab } = useNavigation(session);
@@ -44,6 +46,7 @@ export default function AdminLayout({ session, onLogout }) {
       {activeTab === 'workers' && <DolgozokLayout session={session} />}
       {activeTab === 'schedule' && <BeosztasLayout session={session} />}
       {activeTab === 'km' && <AdminKmLayout session={session} />}
+      {activeTab === 'tank' && <AdminTankLayout session={session} />}
       {activeTab === 'print' && <PrintLayout session={session} />}
       {/* {activeTab === 'print' && <PrintLayout session={session} />} */}
       {activeTab === 'messages' && <ChatView session={session} onLogout={onLogout} embedded={true} />}

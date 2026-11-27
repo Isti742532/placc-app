@@ -4,6 +4,8 @@ import UserScheduleView from './UserScheduleView';
 import ChatView from '../views/ChatView';
 import { Calendar, MessageSquare } from 'lucide-react';
 import { useNavigation } from '../hooks/useNavigation';
+import UserKmLayout from './UserKmLayouts';
+import UserTankLayout from './UserTankLayout';
 
 export default function UserDesktopLayout({ session, onLogout }) {
   const { tabs, activeTab, setActiveTab } = useNavigation(session);
@@ -36,7 +38,8 @@ export default function UserDesktopLayout({ session, onLogout }) {
  
        {/* Tartalom */}
        {activeTab === 'schedule' && <UserScheduleView session={session} />}
-       {activeTab === 'km' && <UserKmView session={session} />}
+       {activeTab === 'km' && <UserKmLayout session={session} />}
+       {activeTab === 'tank' && <UserTankLayout session={session} />}
        {activeTab === 'messages' && <ChatView session={session} onLogout={onLogout} embedded={true} />}
      </div>
    );

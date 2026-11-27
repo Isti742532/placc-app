@@ -88,7 +88,7 @@ export default function NumPad({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [allowDecimal, handleKeyPress, handleBackspace, handleConfirm]);
 
-  const numericButtons =;
+  const numericButtons = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
   // Kijelző formázása (ezres tagolás + magyar tizedesvessző)
   const formatDisplayValue = (val) => {
