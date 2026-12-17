@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { apiRequest } from '../api/client';
+import { parseWorkerRole } from '../utils/workerUtils';
 
-// Jól látható háttérszínek a számozott csapatoknak
 const GROUP_THEMES = [
   { row: 'bg-blue-100/75 hover:bg-blue-100 border-l-4 border-l-blue-500', avatar: 'bg-blue-200 text-blue-800' },
   { row: 'bg-emerald-100/75 hover:bg-emerald-100 border-l-4 border-l-emerald-500', avatar: 'bg-emerald-200 text-emerald-800' },
@@ -10,7 +10,6 @@ const GROUP_THEMES = [
   { row: 'bg-amber-100/75 hover:bg-amber-100 border-l-4 border-l-amber-500', avatar: 'bg-amber-200 text-amber-800' },
 ];
 
-// Kiemelt színek a raktárosoknak és futároknak
 const ROLE_THEMES = {
   raktar: { row: 'bg-red-100/75 hover:bg-red-100 border-l-4 border-l-red-500', avatar: 'bg-red-200 text-red-800' },
   futar: { row: 'bg-orange-100/75 hover:bg-orange-100 border-l-4 border-l-orange-500', avatar: 'bg-orange-200 text-orange-800' },
@@ -27,11 +26,9 @@ export const useWorkers = (session) => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  // Szűrők
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRole, setSelectedRole] = useState('all');
 
-  // Modális ablak állapotai
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingWorker, setEditingWorker] = useState(null);
 
@@ -57,38 +54,32 @@ export const useWorkers = (session) => {
     let colorIndex = 0;
 
     return rawWorkers.map((worker) => {
-      const rawRole = (worker.beosztas || '').trim();
-      const match = rawRole.match(/^(\d+)\s*,\s*(.+)$/);
+      const roleInfo = parseWorkerRole(worker);
+      const { teamCode, displayRole, isRaktaros, isFutar } = roleInfo;
 
-      let groupCode = null;
-      let displayRole = rawRole;
       let isDagasztó = false;
       let theme = DEFAULT_THEME;
 
-      if (match) {
-        groupCode = match[1];
-        displayRole = match[2].trim();
-
-        if (!seenGroups.has(groupCode)) {
-          seenGroups.set(groupCode, colorIndex % GROUP_THEMES.length);
+      if (teamCode) {
+        if (!seenGroups.has(teamCode)) {
+          seenGroups.set(teamCode, colorIndex % GROUP_THEMES.length);
           colorIndex++;
           isDagasztó = true;
         }
       }
 
-      // Szín kiválasztása beosztás név vagy csoportszám alapján
-      const lowerRole = displayRole.toLowerCase();
-      if (lowerRole.includes('raktár') || lowerRole.includes('raktar')) {
+      if (isRaktaros) {
         theme = ROLE_THEMES.raktar;
-      } else if (lowerRole.includes('futár') || lowerRole.includes('futar') || lowerRole.includes('sofőr')) {
+      } else if (isFutar) {
         theme = ROLE_THEMES.futar;
-      } else if (groupCode !== null) {
-        theme = GROUP_THEMES[seenGroups.get(groupCode)];
+      } else if (teamCode) {
+        theme = GROUP_THEMES[seenGroups.get(teamCode)];
       }
 
       return {
         ...worker,
-        groupCode,
+        roleInfo,
+        groupCode: teamCode || null,
         displayRole,
         isDagasztó,
         theme,
@@ -123,9 +114,8 @@ export const useWorkers = (session) => {
     setSaving(true);
     setError('');
     try {
-      // Ha szerkesztésnél volt előtte csoportszám (pl. "11"), megtartjuk a mentéskor
-      const finalRole = editingWorker?.groupCode 
-        ? `${editingWorker.groupCode}, ${formData.role}` 
+      const finalRole = editingWorker?.groupCode
+        ? `${editingWorker.groupCode}, ${formData.role}`
         : formData.role;
 
       if (editingWorker) {
@@ -151,7 +141,6 @@ export const useWorkers = (session) => {
       setSaving(false);
     }
   };
-
 
   const deleteWorker = async (id, name) => {
     if (!window.confirm(`Biztosan törölni szeretnéd ${name} dolgozót?`)) return;

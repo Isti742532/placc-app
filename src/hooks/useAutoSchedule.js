@@ -34,10 +34,10 @@ export const useAutoSchedule = (workers = Array.of()) => {
       const isSunTueDay = (dayIdx) => dayIdx === 6 || dayIdx === 0 || dayIdx === 1;
       const isWedFriDay = (dayIdx) => dayIdx === 2 || dayIdx === 3 || dayIdx === 4;
 
-      const getBakerWeek = (teamCode) => {
+            const getBakerWeek = (teamCode) => {
         return Array.from({ length: 7 }, (_, dayIdx) => {
-          const dayDateStr = selectedWeek.days?.at(dayIdx)?.date;
-          const dateObj = dayDateStr ? new Date(dayDateStr) : new Date();
+          const dayObj = selectedWeek.days?.at(dayIdx);
+          const dateObj = dayObj?.dateObject ? new Date(dayObj.dateObject) : new Date();
           const isOddMonth = (dateObj.getMonth() + 1) % 2 !== 0;
 
           if (teamCode === '11') {
@@ -51,6 +51,7 @@ export const useAutoSchedule = (workers = Array.of()) => {
           return SHIFT.PIHENO;
         });
       };
+
 
       const team11Schedule = getBakerWeek('11');
       const team12Schedule = getBakerWeek('12');

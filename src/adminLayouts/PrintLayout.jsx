@@ -5,6 +5,7 @@ import { useWorkers } from '../hooks/useWorkers';
 import { useSchedule } from '../hooks/useSchedule';
 import MonthlySchedulePrint from './print/MonthlySchedulePrint';
 import { ChevronLeft, ChevronRight, Printer, Calendar, FileText } from 'lucide-react';
+import AttendanceView from '../views/AttendanceView';
 
 export default function PrintLayout({ session }) {
   const { monthLabel, weeks, nextMonth, prevMonth, resetMonth } = useDatum();
@@ -110,13 +111,17 @@ export default function PrintLayout({ session }) {
               />
             )}
 
-            {docType === 'attendance' && (
-              <div className="mx-auto max-w-[800px] rounded-xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
-                Ide kerül a Jelenléti ív előnézete.
-              </div>
-            )}
+           {docType === 'attendance' && (
+  <AttendanceView
+    session={session}
+    embeddedInPrint={true}
+    externalMonthLabel={monthLabel}
+    externalWeeks={weeks}
+  />
+           )}
           </>
-        )}
+        )}  
+
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { LogOut } from 'lucide-react';
 import PushBellButton from '../components/PushBellButton';
+import { parseWorkerRole } from '../utils/workerUtils';
 
 export default function MobileHeader({ session, onLogout }) {
   const user = session?.user || {};
@@ -22,7 +23,7 @@ export default function MobileHeader({ session, onLogout }) {
     return () => clearInterval(timer);
   }, []);
 
-  const cleanRole = (user.beosztas || '').replace(/^\d+\s*,\s*/, '').trim();
+  const { displayRole: cleanRole } = parseWorkerRole(user);
 
   return (
     <header className="grid shrink-0 grid-cols-[1fr_auto_auto] items-center gap-2 border-b border-gray-200 bg-white px-3 py-2.5 shadow-xs">

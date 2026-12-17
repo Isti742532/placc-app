@@ -8,13 +8,15 @@ import PrintLayout from './PrintLayout';
 import { useNavigation } from '../hooks/useNavigation';
 import AdminKmLayout from './AdminKmLayout';
 import AdminTankLayout from './AdminTankLayout';
+import { useChat } from "../hooks/useChat";
 
 export default function AdminLayout({ session, onLogout }) {
   const { tabs, activeTab, setActiveTab } = useNavigation(session);
-
+  const chatState = useChat(session);
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-slate-50 text-gray-800">
+    <div className="flex h-screen flex-col overflow-hidden bg-slate-50 text-gray-800 print:block print:h-auto print:overflow-visible print:bg-white">
+
       <AdminHeader
         session={session}
         onNavigate={setActiveTab}
@@ -37,6 +39,12 @@ export default function AdminLayout({ session, onLogout }) {
             >
               <Icon size={17} />
               {tab.label}
+              {tab.id === 'messages' && chatState.unreadCount > 0 && (
+                <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-extrabold text-white">
+                  {chatState.unreadCount}
+                </span>
+              )}
+
             </button>
           );
         })}
@@ -49,7 +57,7 @@ export default function AdminLayout({ session, onLogout }) {
       {activeTab === 'tank' && <AdminTankLayout session={session} />}
       {activeTab === 'print' && <PrintLayout session={session} />}
       {/* {activeTab === 'print' && <PrintLayout session={session} />} */}
-      {activeTab === 'messages' && <ChatView session={session} onLogout={onLogout} embedded={true} />}
+      {activeTab === 'messages' && <ChatView session={session} onLogout={onLogout} embedded={true} chatState={chatState} />}
     </div>
   );
 }

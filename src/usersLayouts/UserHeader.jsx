@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { LogOut, Bell, Calendar } from 'lucide-react';
 import PushBellButton from '../components/PushBellButton';
+import { parseWorkerRole } from '../utils/workerUtils';
 
 // EZT A SORT MÓDOSÍTSD A FÁJL ELEJÉN:
 export default function UserHeader({ session, onNavigate, onLogout }) {
@@ -25,10 +26,10 @@ export default function UserHeader({ session, onNavigate, onLogout }) {
   }, []);
 
   // Esetleges "11, " előtag eltávolítása a megjelenítéshez
-  const cleanRole = (user.beosztas || '').replace(/^\d+\s*,\s*/, '').trim();
+  const { displayRole: cleanRole } = parseWorkerRole(user);
 
   return (
-    <header className="grid grid-cols-3 items-center border-b border-gray-200 bg-white px-6 py-3.5 shadow-sm">
+    <header className="grid grid-cols-3 items-center border-b border-gray-200 bg-white px-6 py-3.5 shadow-sm print:hidden">
       {/* Bal oldal: Dolgozó adatai */}
       <div className="justify-self-start">
         <div className="flex items-center gap-2">

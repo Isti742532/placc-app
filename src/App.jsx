@@ -6,6 +6,7 @@ import LoginView from './views/LoginView';
 import AdminLayout from './adminLayouts/AdminLayout';
 import UserDesktopLayout from './usersLayouts/UserDesktopLayout';
 import MobileLayout from './mobileLayouts/MobileLayout';
+import { parseWorkerRole } from './utils/workerUtils';
 
 export default function App() {
   const { session, loading, error, login, logout } = useAuth();
@@ -31,7 +32,7 @@ export default function App() {
     return <LoginView onLogin={login} error={error} loading={loading} />;
   }
 
-  const isAdmin = session.user?.beosztas?.toLowerCase().trim() === 'admin';
+  const { isAdmin } = parseWorkerRole(session.user);
 
   if (isAdmin) {
     return <AdminLayout session={session} onLogout={logout} />;
